@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luyện viết chữ Hán HSK 3.0 – Cấp 1</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#ccc;--acc:#b3261e;--card:#f5f5f5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--fg:#eee;--mut:#999;--line:#555;--acc:#ff8a80;--card:#262626;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#181818;--fg:#eee;--mut:#999;--line:#555;--acc:#ff8a80;--card:#262626;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Arial,sans-serif;padding:12px;max-width:900px;margin-inline:auto}
+h1{font-size:1.2rem;margin:0 0 8px}
+.han{font-family:"KaiTi","STKaiti","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+#list{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+#list button{width:44px;height:44px;font-size:22px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+#list button.on{border:2px solid var(--acc)}
+#list button.done{background:var(--line)}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.info{flex:1 1 280px;min-width:0}
+.pad{flex:0 0 auto}
+#info p{margin:6px 0}
+.big{font-size:64px;line-height:1.1}
+.lbl{color:var(--mut);font-size:.85rem}
+.box{position:relative;width:300px;height:300px;border:2px solid var(--acc);max-width:100%;
+background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+#ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:240px;color:var(--fg);opacity:.15;pointer-events:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.ctl{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.b{padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:inherit}
+.hide{display:none}
+</style>
+</head>
+<body>
+<h1>Luyện viết chữ Hán – HSK 3.0 cấp 1</h1>
+<div class="ctl" style="margin:0 0 8px">
+<label><input type="checkbox" id="test"> Chế độ tự kiểm tra (ẩn chữ, chỉ hiện pinyin + nghĩa)</label>
+</div>
+<div id="list"></div>
+<div class="row">
+<div class="info" id="info"></div>
+<div class="pad">
+<div class="box" id="box"><div id="ghost" class="han"></div><canvas id="cv"></canvas></div>
+<div class="ctl">
+<button class="b" id="clr">Xóa</button>
+<button class="b" id="prev">‹ Trước</button>
+<button class="b" id="next">Sau ›</button>
+<label><input type="checkbox" id="gh" checked> Chữ mờ</label>
+</div>
+</div>
+</div>
+<script>
+// [chữ, pinyin, Hán Việt, nghĩa, chiết tự, ví dụ "câu|pinyin|nghĩa"]
+var D=[
+["我","wǒ","ngã","tôi","戈 (cây giáo) + phần giống 扌 (tay): tay cầm giáo tự vệ → “tôi”.","我是学生。|Wǒ shì xuésheng.|Tôi là học sinh."],
+["你","nǐ","nhĩ","bạn","亻 (người) + 尔 (nhĩ): người đối diện → “bạn”.","你好!|Nǐ hǎo!|Xin chào!"],
+["他","tā","tha","anh ấy","亻 (người) + 也.","他是我爸爸。|Tā shì wǒ bàba.|Ông ấy là bố tôi."],
+["她","tā","tha","cô ấy","女 (nữ) + 也.","她是我妈妈。|Tā shì wǒ māma.|Bà ấy là mẹ tôi."],
+["们","men","môn","(hậu tố số nhiều)","亻 (người) + 门 (môn): nhiều người → số nhiều.","我们是朋友。|Wǒmen shì péngyou.|Chúng tôi là bạn."],
+["好","hǎo","hảo","tốt, khỏe","女 (phụ nữ) + 子 (con): có con có cái → tốt.","我很好。|Wǒ hěn hǎo.|Tôi rất khỏe."],
+["是","shì","thị","là, đúng","日 (mặt trời) ở trên + phần dưới giống 正: ngay ngắn, đúng → “là”.","我是学生。|Wǒ shì xuésheng.|Tôi là học sinh."],
+["不","bù","bất","không","Chữ tượng hình, mẹo nhớ: nét ngang như mặt đất, bên dưới không nảy mầm được → “không”.","我不去。|Wǒ bú qù.|Tôi không đi."],
+["人","rén","nhân","người","Hình người đứng, hai chân bước đi.","他是中国人。|Tā shì Zhōngguó rén.|Anh ấy là người Trung Quốc."],
+["大","dà","đại","to, lớn","Hình người dang rộng hai tay → to lớn.","这个很大。|Zhège hěn dà.|Cái này rất to."],
+["小","xiǎo","tiểu","nhỏ","Một nét giữa và hai chấm hai bên: hạt nhỏ li ti.","小狗很好。|Xiǎo gǒu hěn hǎo.|Chú chó nhỏ rất ngoan."],
+["中","zhōng","trung","giữa, trong","口 (cái bia) bị 丨 xuyên giữa: trúng giữa bia.","中国|Zhōngguó|Trung Quốc"],
+["国","guó","quốc","nước, quốc gia","囗 (biên giới) bao quanh 玉 (ngọc): đất nước quý giá.","我爱中国。|Wǒ ài Zhōngguó.|Tôi yêu Trung Quốc."],
+["学","xué","học","học","Phần trên (mái + hai tay) che 子 (đứa trẻ): trẻ học trong nhà.","我学汉语。|Wǒ xué Hànyǔ.|Tôi học tiếng Hán."],
+["生","shēng","sinh","sinh, sống, mới","Hình mầm cây mọc lên từ mặt đất.","学生|xuésheng|học sinh"],
+["爱","ài","ái","yêu","爫 (tay) + 冖 (che) + 友 (bạn). Giản thể đã bỏ 心 (tim) so với chữ phồn thể 愛.","我爱你。|Wǒ ài nǐ.|Anh yêu em."],
+["家","jiā","gia","nhà, gia đình","宀 (mái nhà) + 豕 (con heo): nhà xưa nuôi heo.","我家很大。|Wǒ jiā hěn dà.|Nhà tôi rất to."],
+["水","shuǐ","thủy","nước","Hình dòng nước chảy với các giọt bắn hai bên.","我喝水。|Wǒ hē shuǐ.|Tôi uống nước."],
+["火","huǒ","hỏa","lửa","Hình ngọn lửa bùng lên, hai bên là tia lửa.","火很大。|Huǒ hěn dà.|Lửa rất lớn."],
+["山","shān","sơn","núi","Hình ba đỉnh núi.","山很大。|Shān hěn dà.|Núi rất lớn."],
+["日","rì","nhật","mặt trời, ngày","Hình mặt trời tròn có chấm giữa.","今天是几号?|Jīntiān shì jǐ hào?|Hôm nay ngày mấy?"],
+["月","yuè","nguyệt","trăng, tháng","Hình trăng khuyết.","一月|yī yuè|tháng một"],
+["木","mù","mộc","cây, gỗ","Một thân cây có cành ở trên và rễ ở dưới.","木头|mùtou|gỗ"],
+["口","kǒu","khẩu","miệng","Hình cái miệng mở.","一口水|yì kǒu shuǐ|một ngụm nước"],
+["一","yī","nhất","một","Một nét ngang.","一个人|yí gè rén|một người"],
+["二","èr","nhị","hai","Hai nét ngang.","二月|èr yuè|tháng hai"],
+["三","sān","tam","ba","Ba nét ngang.","三个人|sān gè rén|ba người"],
+["十","shí","thập","mười","Hình chữ thập +, tượng trưng cho số tròn.","十个|shí gè|mười cái"],
+["上","shàng","thượng","trên","Nét ngang là mốc, dấu ở phía trên mốc → ở trên.","桌子上|zhuōzi shang|trên bàn"],
+["下","xià","hạ","dưới","Nét ngang là mốc, dấu ở phía dưới mốc → ở dưới.","桌子下|zhuōzi xià|dưới bàn"],
+["吃","chī","ngật","ăn","口 (miệng) + 乞 (xin): há miệng xin ăn.","我吃饭。|Wǒ chī fàn.|Tôi ăn cơm."],
+["喝","hē","hát","uống","口 (miệng) + 曷: động tác đưa vào miệng.","我喝水。|Wǒ hē shuǐ.|Tôi uống nước."],
+["看","kàn","khán","nhìn, xem","手 (tay) đặt trên 目 (mắt): tay che mắt nhìn xa.","我看书。|Wǒ kàn shū.|Tôi đọc sách."],
+["说","shuō","thuyết","nói","讠 (lời nói) + 兑 (đoái).","我说汉语。|Wǒ shuō Hànyǔ.|Tôi nói tiếng Hán."],
+["去","qù","khứ","đi","土 (đất) + 厶: rời khỏi chỗ cũ mà đi.","我去学校。|Wǒ qù xuéxiào.|Tôi đến trường."],
+["爸","bà","bả","bố","父 (cha) ở trên + 巴 (ba, chỉ âm).","我爸爸|wǒ bàba|bố tôi"],
+["妈","mā","ma","mẹ","女 (nữ) + 马 (mã, chỉ âm).","我妈妈|wǒ māma|mẹ tôi"],
+["四","sì","tứ","bốn","囗 (khung) bao quanh 儿: chữ mượn âm, mẹo nhớ: bốn góc của khung.","四个人|sì gè rén|bốn người"],
+["五","wǔ","ngũ","năm","Hai nét ngang (trời, đất) và nét giao nhau ở giữa; mẹo nhớ: đếm trên bàn tay.","五个|wǔ gè|năm cái"],
+["六","liù","lục","sáu","Chữ mượn âm; mẹo nhớ: dấu chấm trên đầu và hai chân đứng vững.","六月|liù yuè|tháng sáu"],
+["七","qī","thất","bảy","Hình dấu cộng bị cắt lệch (nguyên thủy là chữ thập 十 biến thể).","七个|qī gè|bảy cái"],
+["八","bā","bát","tám","Hình hai nét tách ra hai bên: chia đôi.","八个|bā gè|tám cái"],
+["九","jiǔ","cửu","chín","Hình cánh tay uốn cong; mượn âm để ghi số chín.","九月|jiǔ yuè|tháng chín"],
+["个","gè","cá","cái, con, người (lượng từ)","人 (người) + 丨: một người đứng thẳng → đơn vị đếm.","一个人|yí gè rén|một người"],
+["几","jǐ","kỷ","mấy, bao nhiêu","Hình cái bàn nhỏ; mượn nghĩa hỏi số lượng.","你几岁?|Nǐ jǐ suì?|Bạn mấy tuổi?"],
+["天","tiān","thiên","trời, ngày","一 (nét ngang trên đầu) + 大 (người to): cái ở trên đầu người → trời.","今天|jīntiān|hôm nay"],
+["今","jīn","kim","nay, hiện tại","人 (mái) che 一 + 𠃌: mẹo nhớ: thời điểm đang ở dưới mái → bây giờ.","今天很好。|Jīntiān hěn hǎo.|Hôm nay rất tốt."],
+["年","nián","niên","năm","Xưa vẽ người mang lúa (禾) → mùa gặt một năm.","今年|jīnnián|năm nay"],
+["来","lái","lai","đến","Cây lúa mạch (木 + nét), nghĩa mượn: đến.","请来|qǐng lái|mời đến"],
+["有","yǒu","hữu","có","Tay (𠂇) cầm 月 (miếng thịt) → có.","我有书。|Wǒ yǒu shū.|Tôi có sách."],
+["没","méi","một","không có, chưa","氵(nước) + 殳: chìm xuống nước → mất, không có.","我没有水。|Wǒ méiyǒu shuǐ.|Tôi không có nước."],
+["在","zài","tại","ở, tại","才 + 土 (đất): có mặt trên đất → ở.","我在家。|Wǒ zài jiā.|Tôi ở nhà."],
+["谁","shéi","thùy","ai","讠 (lời nói) + 隹 (chim): hỏi về người nào đó.","他是谁?|Tā shì shéi?|Anh ấy là ai?"],
+["哪","nǎ","na","nào, đâu","口 (miệng, hỏi) + 那.","你去哪?|Nǐ qù nǎ?|Bạn đi đâu?"],
+["这","zhè","giá","này, đây","辶 (đi) + 文: chỉ cái ở gần.","这是水。|Zhè shì shuǐ.|Đây là nước."],
+["那","nà","na","kia, đó","Phần trái 冄 + 阝 (ấp): chỉ cái ở xa.","那是山。|Nà shì shān.|Kia là núi."],
+["的","de","đích","của (trợ từ)","白 (trắng, sáng) + 勺 (cái muôi): chỉ rõ cái gì → liên kết sở hữu.","我的书|wǒ de shū|sách của tôi"],
+["很","hěn","ngận","rất","彳 (bước đi) + 艮: mức độ cao.","我很好。|Wǒ hěn hǎo.|Tôi rất khỏe."],
+["都","dōu","đô","đều, tất cả","者 + 阝 (ấp): mọi người trong một thành.","我们都是学生。|Wǒmen dōu shì xuésheng.|Chúng tôi đều là học sinh."],
+["也","yě","dã","cũng","Chữ tượng hình (hình con rắn?); nay chủ yếu mượn làm từ chỉ “cũng”.","我也去。|Wǒ yě qù.|Tôi cũng đi."],
+["和","hé","hòa","và, với","禾 (lúa) + 口 (miệng): ăn chung → hòa hợp.","你和我|nǐ hé wǒ|bạn và tôi"],
+["会","huì","hội","biết, sẽ, hội họp","人 (người) + 云 (mây): tụ họp lại; nghĩa mở rộng: biết làm.","我会说汉语。|Wǒ huì shuō Hànyǔ.|Tôi biết nói tiếng Hán."],
+["想","xiǎng","tưởng","nghĩ, muốn, nhớ","相 (cùng nhìn) + 心 (tim): trong lòng nghĩ đến.","我想你。|Wǒ xiǎng nǐ.|Tôi nhớ bạn."],
+["叫","jiào","khiếu","gọi, tên là","口 (miệng) + 丩: kêu gọi.","我叫小明。|Wǒ jiào Xiǎo Míng.|Tôi tên là Tiểu Minh."],
+["写","xiě","tả","viết","冖 (mái) + 与: đặt nét bút xuống giấy.","我写字。|Wǒ xiě zì.|Tôi viết chữ."],
+["读","dú","độc","đọc","讠 (lời nói) + 卖 (mại, chỉ âm): đọc thành tiếng.","读书|dú shū|đọc sách"],
+["听","tīng","thính","nghe","口 (miệng) + 斤 (cái rìu): chỉ âm; hành động nghe lời nói.","我听你说。|Wǒ tīng nǐ shuō.|Tôi nghe bạn nói."],
+["见","jiàn","kiến","thấy, gặp","目 (mắt) + 儿 (người): mắt người nhìn thấy.","再见!|Zàijiàn!|Tạm biệt!"],
+["再","zài","tái","lại, nữa","Hình chiếc giỏ đan chồng lên nhau: thêm một lần nữa.","再见|zàijiàn|tạm biệt"],
+["女","nǚ","nữ","nữ, phụ nữ","Hình người phụ nữ ngồi, hai tay bắt chéo.","女学生|nǚ xuésheng|nữ sinh"],
+["子","zǐ","tử","con, đứa trẻ","Hình đứa bé dang hai tay trong tã.","儿子|érzi|con trai"],
+["男","nán","nam","nam, đàn ông","田 (ruộng) + 力 (sức): người dùng sức làm ruộng.","男人|nánrén|đàn ông"],
+["老","lǎo","lão","già","Hình người tóc dài chống gậy.","老师|lǎoshī|giáo viên"],
+["师","shī","sư","thầy, sư","Bên trái nét + 巾 (khăn): xưa chỉ người dẫn đầu quân; sau là “thầy”.","老师好!|Lǎoshī hǎo!|Em chào thầy/cô!"],
+["朋","péng","bằng","bạn bè","Hai 月 (xưa là hai chuỗi vỏ sò) đặt cạnh nhau → bạn bè.","朋友|péngyou|bạn bè"],
+["友","yǒu","hữu","bạn","Hai bàn tay (又) chồng lên nhau: nắm tay thân thiết.","我的朋友|wǒ de péngyou|bạn của tôi"],
+["书","shū","thư","sách","Hình bàn tay cầm bút để ghi chép.","我看书。|Wǒ kàn shū.|Tôi đọc sách."],
+["手","shǒu","thủ","tay","Hình bàn tay với các ngón.","我的手|wǒ de shǒu|tay của tôi"],
+["心","xīn","tâm","tim, lòng","Hình quả tim với các mạch máu.","我很开心。|Wǒ hěn kāixīn.|Tôi rất vui."],
+["电","diàn","điện","điện","Hình tia chớp trên ruộng mưa; nay là “điện”.","电话|diànhuà|điện thoại"],
+["请","qǐng","thỉnh","mời, xin","讠 (lời nói) + 青 (thanh, chỉ âm): lời mời lịch sự.","请喝水。|Qǐng hē shuǐ.|Mời uống nước."],
+["谢","xiè","tạ","cảm ơn","讠 (lời nói) + 射 (bắn): lời tạ ơn.","谢谢!|Xièxie!|Cảm ơn!"],
+["对","duì","đối","đúng, đối diện","又 (tay) + 寸 (đơn vị đo): đo đúng, đối chiếu.","对不起|duìbuqǐ|xin lỗi"]
+];
+var i=0,done={},$=function(x){return document.getElementById(x)};
+var list=$("list"),cv=$("cv"),ctx=cv.getContext("2d"),revealed=false;
+D.forEach(function(d,k){var b=document.createElement("button");b.className="han";b.textContent=d[0];b.onclick=function(){go(k)};list.appendChild(b)});
+function sizeCv(){var r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;ctx.lineWidth=8;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=getComputedStyle(document.body).color}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function render(){
+ var d=D[i],t=$("test").checked,show=!t||revealed,ex=d[5].split("|");
+ var h='<p class="lbl">'+(i+1)+' / '+D.length+'</p>';
+ if(show) h+='<p class="big han">'+d[0]+'</p>';
+ h+='<p><span class="lbl">Pinyin:</span> <b>'+d[1]+'</b>'+(show?' &nbsp; <span class="lbl">Hán Việt:</span> '+d[2]:'')+'</p>';
+ h+='<p><span class="lbl">Nghĩa:</span> '+esc(d[3])+'</p>';
+ if(show){
+  h+='<p><span class="lbl">Chiết tự:</span> '+esc(d[4])+'</p>';
+  h+='<p><span class="lbl">Ví dụ:</span><br><span class="han" style="font-size:22px">'+ex[0]+'</span><br>'+ex[1]+'<br>'+esc(ex[2])+'</p>';
+ } else h+='<p><button class="b" id="rev">Hiện đáp án</button></p>';
+ $("info").innerHTML=h;
+ if($("rev"))$("rev").onclick=function(){revealed=true;render()};
+ $("ghost").textContent=d[0];
+ $("ghost").style.visibility=(show&&$("gh").checked)?"visible":"hidden";
+ Array.prototype.forEach.call(list.children,function(b,k){b.className="han"+(k===i?" on":"")+(done[k]?" done":"")});
+}
+function go(k){i=(k+D.length)%D.length;revealed=false;ctx.clearRect(0,0,cv.width,cv.height);render()}
+$("prev").onclick=function(){go(i-1)};
+$("next").onclick=function(){done[i]=1;go(i+1)};
+$("clr").onclick=function(){ctx.clearRect(0,0,cv.width,cv.height)};
+$("test").onchange=function(){revealed=false;render()};
+$("gh").onchange=render;
+var drawing=false;
+function pos(e){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cv.addEventListener("pointerdown",function(e){drawing=true;cv.setPointerCapture(e.pointerId);var p=pos(e);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+.1,p[1]);ctx.stroke()});
+cv.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);ctx.lineTo(p[0],p[1]);ctx.stroke()});
+["pointerup","pointercancel"].forEach(function(n){cv.addEventListener(n,function(){drawing=false})});
+sizeCv();render();
+</script>
+</body>
+</html>
